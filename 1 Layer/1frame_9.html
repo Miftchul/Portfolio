@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agus M. Huda | The Quantum Forge v21</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollToPlugin.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@200;400;800&family=JetBrains+Mono:wght@100;700&display=swap');
+
+        :root {
+            --accent: #3b82f6;
+            --lava: #ff4d00;
+            --bg: #000;
+        }
+
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            background-color: var(--bg); color: #fff;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            scrollbar-width: none;
+            overflow-x: hidden;
+        }
+        body::-webkit-scrollbar { display: none; }
+
+        #three-canvas { position: fixed; top: 0; left: 0; z-index: 1; outline: none; pointer-events: none; }
+
+        .ui-layer {
+            position: fixed; inset: 0; z-index: 100; pointer-events: none;
+        }
+
+        /* Container Panjang untuk Scroll-Bound Animation */
+        .scroll-container {
+            height: 1000vh;
+            position: relative;
+        }
+
+        /* Overlay Konten Teks */
+        .content-overlay {
+            position: fixed; inset: 0;
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+            pointer-events: none; opacity: 0;
+            transition: opacity 1s cubic-bezier(0.19, 1, 0.22, 1);
+            transform: scale(0.9);
+        }
+        .content-overlay.active { opacity: 1; transform: scale(1); pointer-events: auto; }
+
+        /* Modern Navigation Dock */
+        .nav-dock {
+            position: fixed; bottom: 3rem; left: 50%; transform: translateX(-50%);
+            display: flex; gap: 0.5rem; z-index: 500; pointer-events: auto;
+            background: rgba(255, 255, 255, 0.02); padding: 0.5rem;
+            border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(30px);
+        }
+
+        .nav-item {
+            padding: 0.8rem 1.8rem; border-radius: 999px;
+            font-family: 'JetBrains Mono'; font-size: 10px; font-weight: 700;
+            letter-spacing: 0.2em; color: rgba(255,255,255,0.2);
+            transition: 0.5s; cursor: pointer; text-transform: uppercase;
+        }
+        .nav-item:hover { color: #fff; background: rgba(255,255,255,0.05); }
+        .nav-item.active { background: #fff; color: #000; box-shadow: 0 0 40px rgba(255,255,255,0.3); }
+
+        /* Tipografi Premium */
+        .hero-title {
+            font-size: clamp(3rem, 11vw, 14rem);
+            font-weight: 800; line-height: 0.8; letter-spacing: -0.06em;
+            text-transform: uppercase; text-align: center;
+        }
+        .outline-text {
+            -webkit-text-stroke: 1px rgba(255, 255, 255, 0.15);
+            color: transparent; transition: 0.5s;
+        }
+
+        .tag { font-family: 'JetBrains Mono'; font-size: 9px; letter-spacing: 0.6em; opacity: 0.3; text-transform: uppercase; }
+
+        #cursor-radar {
+            position: fixed; pointer-events: none; z-index: 1000;
+            font-family: 'JetBrains Mono'; font-size: 8px; color: var(--accent);
+            display: flex; flex-direction: column; gap: 4px;
+        }
+
+        .impact-flash {
+            position: fixed; inset: 0; z-index: 1000;
+            background: #fff; opacity: 0; pointer-events: none;
+            mix-blend-mode: overlay;
+        }
+
+        .pilot-btn {
+            position: fixed; bottom: 3.5rem; right: 4rem; z-index: 500;
+            pointer-events: auto; cursor: pointer;
+            font-family: 'JetBrains Mono'; font-size: 9px; letter-spacing: 0.5em;
+            color: rgba(255,255,255,0.2); transition: 0.3s;
+        }
+        .pilot-btn.active { color: var(--accent); opacity: 1; }
+
+        .spatial-tracker {
+            position: fixed; left: 4rem; top: 50%; transform: translateY(-50%);
+            width: 1px; height: 100px; background: rgba(255,255,255,0.1);
+        }
+        #tracker-fill { width: 100%; background: var(--accent); height: 0%; transition: height 0.1s; }
+    </style>
+</head>
+<body>
+
+    <div class="impact-flash" id="flash"></div>
+    <div class="spatial-tracker"><div id="tracker-fill"></div></div>
+    
+    <div id="cursor-radar">
+        <span id="cur-node">NODE: 0.0</span>
+        <span id="cur-coords">X:0 Y:0 Z:0</span>
+    </div>
+
+    <canvas id="three-canvas"></canvas>
+
+    <!-- LAPISAN ANTARAMUKA -->
+    <div class="ui-layer">
+        
+        <!-- Header Premium -->
+        <header class="fixed top-0 left-0 w-full p-16 flex justify-between items-start pointer-events-auto">
+            <div class="flex flex-col gap-3">
+                <h2 class="text-3xl font-extrabold italic tracking-tighter cursor-pointer group" onclick="goToSection(0)">
+                    AGUS<span class="text-blue-600 group-hover:animate-pulse">.</span>MOD
+                </h2>
+                <div class="tag">SYNAPTIC_FORGE_V21</div>
+            </div>
+            <div class="text-right">
+                <span class="tag text-blue-500 font-bold" id="clock">00:00:00</span>
+                <div class="tag mt-2">STIKI_MALANG // NODE_06</div>
+            </div>
+        </header>
+
+        <!-- Nav Dock -->
+        <nav class="nav-dock">
+            <div onclick="goToSection(0)" class="nav-item active" data-idx="0">MULA</div>
+            <div onclick="goToSection(2.5)" class="nav-item" data-idx="1">INTEL</div>
+            <div onclick="goToSection(5)" class="nav-item" data-idx="2">GRID</div>
+            <div onclick="goToSection(7.5)" class="nav-item" data-idx="3">ARKIB</div>
+            <div onclick="goToSection(10)" class="nav-item text-blue-500" data-idx="4">SYNC</div>
+        </nav>
+
+        <!-- Pilot Kontrol -->
+        <div class="pilot-btn" onclick="togglePilot()">
+            <span id="pilot-text">PILOT_OFF</span>
+            <i data-lucide="play" class="w-3 h-3 inline ml-2"></i>
+        </div>
+
+        <!-- Section Overlays -->
+        <div id="ov-0" class="content-overlay active">
+            <span class="tag mb-10 block tracking-[2em]">Deployment Sequence 0.0</span>
+            <h1 class="hero-title italic leading-[0.75]">NEURAL<br><span class="outline-text">FORGE_</span></h1>
+            <p class="tag mt-20 animate-pulse opacity-10">Gunakan Scroll untuk Terbang</p>
+        </div>
+
+        <div id="ov-1" class="content-overlay">
+            <div class="max-w-5xl text-left w-full px-24">
+                <span class="tag text-blue-500 mb-8 block">01 // INTERNAL_DRIVE</span>
+                <h2 class="hero-title text-left leading-[0.8] italic">LOGIC<br><span class="text-blue-600">ENGINE_</span></h2>
+                <p class="text-2xl font-extralight opacity-30 mt-12 max-w-3xl leading-relaxed">
+                    Mentransformasi presisi <span class="text-white">Mekanikal</span> menjadi sistem cerdas. Membangun infrastruktur data di <span class="text-white italic">STIKI Malang</span>.
+                </p>
+            </div>
+        </div>
+
+        <div id="ov-2" class="content-overlay">
+            <h3 class="hero-title italic outline-text">SYNAPTIC<br>ARSENAL_</h3>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-20 w-full px-24 pointer-events-auto">
+                <div class="tag p-12 border border-white/5 bg-white/5 hover:bg-blue-600/20 transition-all">AI_Core</div>
+                <div class="tag p-12 border border-white/5 bg-white/5 hover:bg-blue-600/20 transition-all">Web3_Net</div>
+                <div class="tag p-12 border border-white/5 bg-white/5 hover:bg-blue-600/20 transition-all">Data_Link</div>
+                <div class="tag p-12 border border-white/5 bg-white/5 hover:bg-blue-600/20 transition-all">Dapp_UI</div>
+            </div>
+        </div>
+
+        <div id="ov-3" class="content-overlay">
+            <div class="max-w-6xl text-right w-full px-24">
+                <span class="tag text-blue-500 mb-8 block">03 // HISTORY_LEDGER</span>
+                <h2 class="hero-title leading-[0.8] italic">MAGNA<br><span class="outline-text">REGISTRY_</span></h2>
+                <p class="text-2xl font-extralight opacity-30 mt-10 italic">2023 - 2024 // Mengoptimasi ekosistem digital retail melalui AI.</p>
+            </div>
+        </div>
+
+        <div id="ov-4" class="content-overlay">
+            <h1 class="hero-title italic text-blue-600">HANDSHAKE_</h1>
+            <div class="flex gap-16 mt-20 pointer-events-auto items-center justify-center">
+                <a href="mailto:agusmiftachulhuda44@gmail.com" class="text-5xl font-extrabold italic hover:text-blue-500 transition-all transform hover:scale-110">EMAIL</a>
+                <a href="https://linkedin.com/in/agus-miftachul-huda" target="_blank" class="text-5xl font-extrabold italic hover:text-blue-500 transition-all transform hover:scale-110">LINKEDIN</a>
+            </div>
+            <div class="mt-48">
+                <button onclick="goToSection(0)" class="tag hover:text-white transition-colors underline underline-offset-8 pointer-events-auto">Reset_Session</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Ruang Scroll -->
+    <div class="scroll-container"></div>
+
+    <script>
+        gsap.registerPlugin(ScrollTrigger, ScrollToPlugin);
+        lucide.createIcons();
+
+        // HUD Waktu
+        setInterval(() => {
+            document.getElementById('clock').innerText = new Date().toLocaleTimeString('en-GB');
+        }, 1000);
+
+        // --- THREE.JS MASTER ENGINE ---
+        let scene, camera, renderer, clock, splinePath;
+        let worldGroup, cursor3D, particleField, objects = [];
+        
+        // Jalur Kamera yang Lebih Luas dan Kompleks
+        const points = [
+            new THREE.Vector3(0, 0, 50),      // Home
+            new THREE.Vector3(-40, 15, 20),   // About
+            new THREE.Vector3(35, -20, -15),  // Skills
+            new THREE.Vector3(-15, -40, 5),   // Experience
+            new THREE.Vector3(0, 0, 15)       // Contact
+        ];
+        splinePath = new THREE.CatmullRomCurve3(points);
+
+        function init3D() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 3000);
+            camera.position.copy(splinePath.getPoint(0));
+
+            renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('three-canvas'), antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+            clock = new THREE.Clock();
+            worldGroup = new THREE.Group();
+            scene.add(worldGroup);
+
+            // PEMBUATAN OBJEK STRUKTURAL
+            createAsset(0, new THREE.IcosahedronGeometry(8, 1), 0x3b82f6, new THREE.Vector3(0, 0, 0), true);
+            createAsset(1, new THREE.TorusKnotGeometry(6, 0.2, 100, 16), 0x3b82f6, new THREE.Vector3(-35, 10, -10), true);
+            createAsset(2, new THREE.SphereGeometry(6, 32, 32), 0x3b82f6, new THREE.Vector3(30, -15, -30), false, true); // Neural points
+            createAsset(3, new THREE.BoxGeometry(4, 15, 4), 0x3b82f6, new THREE.Vector3(-15, -35, -5), true);
+            createAsset(4, new THREE.TorusGeometry(5, 0.1, 16, 100), 0x3b82f6, new THREE.Vector3(0, 0, -5), true);
+
+            // 3D CURSOR AURORA
+            const curGeo = new THREE.RingGeometry(0.2, 0.25, 32);
+            const curMat = new THREE.MeshBasicMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.6, side: THREE.DoubleSide });
+            cursor3D = new THREE.Mesh(curGeo, curMat);
+            scene.add(cursor3D);
+
+            // UNIVERSUM PARTIKEL
+            const partGeo = new THREE.BufferGeometry();
+            const partPos = [];
+            for(let i=0; i<40000; i++) partPos.push((Math.random()-0.5)*2000, (Math.random()-0.5)*2000, (Math.random()-0.5)*2000);
+            partGeo.setAttribute('position', new THREE.Float32BufferAttribute(partPos, 3));
+            particleField = new THREE.Points(partGeo, new THREE.PointsMaterial({ color: 0x3b82f6, size: 0.6, transparent: true, opacity: 0.15 }));
+            scene.add(particleField);
+
+            // PENCAHAYAAN
+            scene.add(new THREE.AmbientLight(0xffffff, 0.1));
+            const p1 = new THREE.PointLight(0x3b82f6, 15, 300); p1.position.set(30, 30, 30); scene.add(p1);
+
+            initScrollTrigger();
+            animate();
+        }
+
+        function createAsset(id, geo, color, pos, isWire, isPoints = false) {
+            let mesh;
+            if(isPoints) {
+                const mat = new THREE.PointsMaterial({ color, size: 0.08, transparent: true, opacity: 0.6 });
+                mesh = new THREE.Points(geo, mat);
+            } else {
+                const mat = new THREE.MeshPhongMaterial({ color, wireframe: isWire, transparent: true, opacity: 0.3 });
+                mesh = new THREE.Mesh(geo, mat);
+            }
+            mesh.position.copy(pos);
+            worldGroup.add(mesh);
+            objects.push(mesh);
+        }
+
+        function initScrollTrigger() {
+            ScrollTrigger.create({
+                trigger: ".scroll-container",
+                start: "top top",
+                end: "bottom bottom",
+                scrub: 1.5,
+                onUpdate: (self) => {
+                    const progress = self.progress;
+                    const pos = splinePath.getPoint(progress);
+                    const lookAtPos = splinePath.getPoint(Math.min(progress + 0.01, 0.999));
+                    
+                    // Update Kamera
+                    gsap.to(camera.position, { x: pos.x, y: pos.y, z: pos.z, duration: 0.5 });
+                    camera.lookAt(lookAtPos);
+                    
+                    // Efek Miring (Banking)
+                    const velocity = self.getVelocity();
+                    gsap.to(camera.rotation, { z: velocity * 0.0001, duration: 1 });
+
+                    // Warp FOV
+                    const targetFov = 60 + (Math.abs(velocity) * 0.01);
+                    gsap.to(camera, { fov: Math.min(targetFov, 120), duration: 0.5, onUpdate: () => camera.updateProjectionMatrix() });
+
+                    syncUI(progress);
+                }
+            });
+        }
+
+        function syncUI(progress) {
+            const stage = Math.min(Math.floor(progress * 5), 4);
+            document.querySelectorAll('.content-overlay').forEach(o => o.classList.remove('active'));
+            document.getElementById(`ov-${stage}`).classList.add('active');
+
+            document.querySelectorAll('.nav-item').forEach((item, i) => {
+                item.classList.toggle('active', i === stage);
+            });
+
+            document.getElementById('tracker-fill').style.height = (progress * 100) + '%';
+            document.getElementById('cur-node').innerText = `NODE: ${stage}.0_SYNCED`;
+        }
+
+        function animate() {
+            const time = clock.getElapsedTime();
+            
+            objects.forEach((obj, i) => {
+                obj.rotation.y += 0.005;
+                obj.rotation.x += 0.002;
+                if(i === 2) obj.scale.setScalar(1 + Math.sin(time*2)*0.05);
+            });
+
+            // Logika Proyeksi Kursor 3D
+            const vector = new THREE.Vector3(mouseX, mouseY, 0.5);
+            vector.unproject(camera);
+            const dir = vector.sub(camera.position).normalize();
+            const dist = -camera.position.z / dir.z;
+            const targetPos = camera.position.clone().add(dir.multiplyScalar(dist - 15));
+            cursor3D.position.lerp(targetPos, 0.1);
+            cursor3D.lookAt(camera.position);
+
+            document.getElementById('cur-coords').innerText = `X:${targetPos.x.toFixed(1)} Y:${targetPos.y.toFixed(1)} Z:${targetPos.z.toFixed(1)}`;
+
+            renderer.render(scene, camera);
+            requestAnimationFrame(animate);
+        }
+
+        let mouseX = 0, mouseY = 0;
+        window.addEventListener('mousemove', (e) => {
+            mouseX = (e.clientX / window.innerWidth) * 2 - 1;
+            mouseY = -(e.clientY / window.innerHeight) * 2 + 1;
+            gsap.to('#cursor-radar', { left: e.clientX + 20, top: e.clientY + 20, duration: 0.1 });
+        });
+
+        // NAVIGASI MANUAL
+        function goToSection(idx) {
+            const totalH = document.documentElement.scrollHeight - window.innerHeight;
+            const targetY = (idx / 10) * totalH; // Karena height 1000vh
+            
+            gsap.fromTo("#flash", { opacity: 0.8 }, { opacity: 0, duration: 1.5, ease: "power2.out" });
+            gsap.to(window, { scrollTo: targetY, duration: 3, ease: "expo.inOut" });
+        }
+
+        // PILOT OTOMATIS
+        let pilotActive = false;
+        let pilotInterval = null;
+        function togglePilot() {
+            pilotActive = !pilotActive;
+            const btn = document.querySelector('.pilot-btn');
+            const text = document.getElementById('pilot-text');
+            const icon = document.getElementById('pilot-icon');
+
+            if(pilotActive) {
+                btn.classList.add('active');
+                text.innerText = "PILOT_ON";
+                icon.setAttribute('data-lucide', 'pause');
+                pilotInterval = setInterval(() => {
+                    window.scrollBy(0, 4);
+                    if ((window.innerHeight + window.scrollY) >= document.body.offsetHeight) {
+                        goToSection(0);
+                    }
+                }, 16);
+            } else {
+                btn.classList.remove('active');
+                text.innerText = "PILOT_OFF";
+                icon.setAttribute('data-lucide', 'play');
+                clearInterval(pilotInterval);
+            }
+            lucide.createIcons();
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        window.onload = init3D;
+    </script>
+</body>
+</html>

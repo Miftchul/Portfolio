@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Gesture Particles - Metal & Peace!</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: #000; color: white; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        #overlay { position: absolute; top: 20px; left: 20px; z-index: 10; pointer-events: none; }
+        #status { color: #00ffcc; font-weight: bold; background: rgba(0,0,0,0.5); padding: 5px 10px; border-radius: 5px; }
+        #video_container { position: absolute; bottom: 20px; right: 20px; width: 240px; height: 180px; border: 2px solid #00ffcc; border-radius: 10px; overflow: hidden; transform: scaleX(-1); box-shadow: 0 0 15px rgba(0,255,204,0.3); }
+        video { width: 100%; height: 100%; object-fit: cover; }
+        .hint { font-size: 0.8em; color: #888; margin-top: 5px; }
+        #flash { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: white; opacity: 0; pointer-events: none; z-index: 5; transition: opacity 0.1s ease-out; }
+        /* Style untuk efek visual baru */
+        #effect_display { margin-top: 10px; font-size: 1.2em; color: #ff00cc; font-weight: bold; text-shadow: 0 0 10px #ff00cc; }
+    </style>
+</head>
+<body>
+
+<div id="flash"></div>
+
+<div id="overlay">
+    <div>SYSTEM: <span id="status">CONNECTING TO IRIUN...</span></div>
+    <div>SHAPE: <span id="shape_display">SPHERE</span></div>
+    <div id="effect_display"></div>
+    <div class="hint">👌 Pinch: Change Shape</div>
+    <div class="hint">👍 Thumbs Up: Sound "MANTAP"</div>
+    <div class="hint">🤘 Metal: Sound "ROCK ON" & FIRE!</div>
+    <div class="hint">✌️ Peace: Sound "PEACE OUT" & RAINBOW!</div>
+</div>
+
+<div id="video_container">
+    <video id="input_video" playsinline></video>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+<script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+        }
+    }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+// --- CONFIG ---
+const PARTICLE_COUNT = 15000;
+const shapes = ['sphere', 'heart', 'flower', 'saturn', 'fireworks'];
+let currentShapeIndex = 0;
+let handX = 0, handY = 0, isHandActive = false;
+let lastPinchTime = 0;
+let lastThumbsUpTime = 0;
+let lastMetalTime = 0; // Waktu terakhir pose Metal
+let lastPeaceTime = 0; // Waktu terakhir pose Peace
+
+let currentVisualEffect = 'none'; // 'none', 'fire', 'rainbow'
+
+// --- AUDIO/SPEECH FUNCTIONS ---
+function speak(text, lang = 'id-ID', rate = 1.2) {
+    const msg = new SpeechSynthesisUtterance();
+    msg.text = text;
+    msg.lang = lang;
+    msg.rate = rate;
+    window.speechSynthesis.speak(msg);
+
+    const flash = document.getElementById('flash');
+    flash.style.opacity = '0.3';
+    setTimeout(() => flash.style.opacity = '0', 200);
+}
+
+// --- THREE.JS SCENE ---
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(window.devicePixelRatio);
+document.body.appendChild(renderer.domElement);
+
+const geometry = new THREE.BufferGeometry();
+const posArray = new Float32Array(PARTICLE_COUNT * 3);
+const targetArray = new Float32Array(PARTICLE_COUNT * 3);
+const colorArray = new Float32Array(PARTICLE_COUNT * 3);
+
+for (let i = 0; i < PARTICLE_COUNT * 3; i++) {
+    posArray[i] = (Math.random() - 0.5) * 20;
+}
+
+geometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+geometry.setAttribute('color', new THREE.BufferAttribute(colorArray, 3));
+
+const material = new THREE.PointsMaterial({
+    size: 0.035,
+    vertexColors: true,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+});
+
+const points = new THREE.Points(geometry, material);
+scene.add(points);
+camera.position.z = 6;
+
+// --- SHAPE GENERATOR ---
+function updateShape(shapeName) {
+    document.getElementById('shape_display').innerText = shapeName.toUpperCase();
+    document.getElementById('effect_display').innerText = ''; // Reset effect display
+    currentVisualEffect = 'none';
+
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+        const i3 = i * 3;
+        let x, y, z, r, g, b;
+
+        if (shapeName === 'heart') {
+            const t = Math.random() * Math.PI * 2;
+            x = 1.6 * Math.pow(Math.sin(t), 3);
+            y = (1.3 * Math.cos(t) - 0.5 * Math.cos(2*t) - 0.2 * Math.cos(3*t) - 0.1 * Math.cos(4*t));
+            z = (Math.random() - 0.5) * 0.5;
+            [r, g, b] = [1, 0.2, 0.4];
+        } else if (shapeName === 'flower') {
+            const t = Math.random() * Math.PI * 2;
+            const radius = 2 * Math.cos(5 * t);
+            x = radius * Math.cos(t); y = radius * Math.sin(t); z = (Math.random() - 0.5) * 0.3;
+            [r, g, b] = [0.6, 0.3, 1];
+        } else if (shapeName === 'saturn') {
+            const isRing = Math.random() > 0.5;
+            if (isRing) {
+                const a = Math.random() * Math.PI * 2;
+                const d = 2.5 + Math.random() * 1.2;
+                x = Math.cos(a) * d; y = Math.sin(a) * 0.2; z = Math.sin(a) * d;
+                [r, g, b] = [0.9, 0.6, 0.3];
+            } else {
+                const u = Math.random() * Math.PI * 2, v = Math.random() * Math.PI;
+                x = 1.5 * Math.sin(v) * Math.cos(u); y = 1.5 * Math.sin(v) * Math.sin(u); z = 1.5 * Math.cos(v);
+                [r, g, b] = [0.2, 0.5, 0.9];
+            }
+        } else if (shapeName === 'fireworks') {
+            const d = 2 + Math.random() * 4;
+            const u = Math.random() * Math.PI * 2, v = Math.random() * Math.PI;
+            x = d * Math.sin(v) * Math.cos(u); y = d * Math.sin(v) * Math.sin(u); z = d * Math.cos(v);
+            [r, g, b] = [Math.random(), 1, Math.random()];
+        } else { // Default to Sphere
+            const u = Math.random() * Math.PI * 2, v = Math.random() * Math.PI;
+            x = 2.5 * Math.sin(v) * Math.cos(u); y = 2.5 * Math.sin(v) * Math.sin(u); z = 2.5 * Math.cos(v);
+            [r, g, b] = [0, 0.8, 0.8];
+        }
+        targetArray[i3] = x; targetArray[i3+1] = y; targetArray[i3+2] = z;
+        colorArray[i3] = r; colorArray[i3+1] = g; colorArray[i3+2] = b;
+    }
+    geometry.attributes.color.needsUpdate = true;
+}
+
+// --- VISUAL EFFECTS ---
+function applyFireEffect() {
+    document.getElementById('effect_display').innerText = '🔥 FIRE! 🔥';
+    document.getElementById('shape_display').innerText = 'CUSTOM';
+    currentVisualEffect = 'fire';
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+        const i3 = i * 3;
+        const x = (Math.random() - 0.5) * 6;
+        const y = Math.random() * 8 - 4; // Lebih tinggi ke atas
+        const z = (Math.random() - 0.5) * 2;
+        targetArray[i3] = x; targetArray[i3+1] = y; targetArray[i3+2] = z;
+
+        const r = 1;
+        const g = Math.random() * 0.5 + 0.2; // Merah ke kuning
+        const b = Math.random() * 0.1;
+        colorArray[i3] = r; colorArray[i3+1] = g; colorArray[i3+2] = b;
+    }
+    geometry.attributes.color.needsUpdate = true;
+}
+
+function applyRainbowEffect() {
+    document.getElementById('effect_display').innerText = '🌈 RAINBOW! 🌈';
+    document.getElementById('shape_display').innerText = 'CUSTOM';
+    currentVisualEffect = 'rainbow';
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+        const i3 = i * 3;
+        const x = (Math.random() - 0.5) * 8;
+        const y = (Math.random() - 0.5) * 8;
+        const z = (Math.random() - 0.5) * 8;
+        targetArray[i3] = x; targetArray[i3+1] = y; targetArray[i3+2] = z;
+
+        const hue = Math.random(); // 0 to 1
+        const color = new THREE.Color().setHSL(hue, 1, 0.7); // Saturation, Lightness
+        colorArray[i3] = color.r; colorArray[i3+1] = color.g; colorArray[i3+2] = color.b;
+    }
+    geometry.attributes.color.needsUpdate = true;
+}
+
+updateShape('sphere');
+
+// --- MEDIAPIPE LOGIC ---
+const hands = new Hands({locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`});
+hands.setOptions({ maxNumHands: 1, modelComplexity: 1, minDetectionConfidence: 0.7, minTrackingConfidence: 0.7 });
+
+hands.onResults((results) => {
+    if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+        isHandActive = true;
+        const lm = results.multiHandLandmarks[0];
+        // Invert X axis for a more natural feel with mirrored video
+        handX = (lm[8].x - 0.5) * -12; 
+        handY = (lm[8].y - 0.5) * -10;
+
+        const now = Date.now();
+
+        // Helper function to check if finger is curled
+        const isCurled = (fingerTip, fingerMCP, fingerPIP) => fingerTip.y > fingerPIP.y && fingerPIP.y > fingerMCP.y;
+        
+        // Helper function to get distance between two landmarks
+        const dist = (p1, p2) => Math.sqrt(Math.pow(p1.x - p2.x, 2) + Math.pow(p1.y - p2.y, 2));
+
+        // 1. PINCH DETECTION (👌) - Index (8) & Thumb (4) close
+        const pinchDist = dist(lm[8], lm[4]);
+        if (pinchDist < 0.04 && now - lastPinchTime > 1000) {
+            currentShapeIndex = (currentShapeIndex + 1) % shapes.length;
+            updateShape(shapes[currentShapeIndex]);
+            lastPinchTime = now;
+        }
+
+        // 2. THUMBS UP DETECTION (👍) - Thumb up, others down
+        const isThumbUp = lm[4].y < lm[3].y && lm[4].y < lm[2].y && // Jempol tegak
+                          isCurled(lm[8], lm[5], lm[6]) && // Telunjuk ditekuk
+                          isCurled(lm[12], lm[9], lm[10]); // Jari tengah ditekuk
+        // Simplified check for other fingers (ring and pinky) being somewhat curled
+        const otherFingersCurledEnough = lm[16].y > lm[14].y && lm[20].y > lm[18].y;
+
+        if (isThumbUp && otherFingersCurledEnough && now - lastThumbsUpTime > 2000) {
+            speak("Mantap", 'id-ID');
+            lastThumbsUpTime = now;
+            document.getElementById('status').innerText = "👍 MANTAP! 👍";
+            if (currentVisualEffect !== 'none') updateShape(shapes[currentShapeIndex]); // Reset visual effect
+        } else {
+             document.getElementById('status').innerText = "HAND ACTIVE"; // Default status
+        }
+
+
+        // 3. METAL HAND DETECTION (🤘) - Index & Pinky up, Middle & Ring down, Thumb away
+        const isMetal = lm[8].y < lm[7].y && lm[8].y < lm[6].y && // Index up
+                        lm[20].y < lm[19].y && lm[20].y < lm[18].y && // Pinky up
+                        isCurled(lm[12], lm[9], lm[10]) && // Middle down
+                        isCurled(lm[16], lm[13], lm[14]) && // Ring down
+                        dist(lm[4], lm[17]) > 0.1; // Thumb jauh dari kelingking (open)
+
+        if (isMetal && now - lastMetalTime > 2000) {
+            speak("Rock On!", 'en-US', 1.5);
+            applyFireEffect();
+            lastMetalTime = now;
+            document.getElementById('status').innerText = "🤘 ROCK ON! 🤘";
+        }
+
+
+        // 4. PEACE SIGN DETECTION (✌️) - Index & Middle up, Ring & Pinky down, Thumb away
+        const isPeace = lm[8].y < lm[7].y && lm[8].y < lm[6].y && // Index up
+                        lm[12].y < lm[11].y && lm[12].y < lm[10].y && // Middle up
+                        isCurled(lm[16], lm[13], lm[14]) && // Ring down
+                        isCurled(lm[20], lm[17], lm[18]) && // Pinky down
+                        dist(lm[4], lm[5]) > 0.1; // Thumb jauh dari telunjuk (open)
+
+        if (isPeace && now - lastPeaceTime > 2000) {
+            speak("Peace Out!", 'en-US', 1.3);
+            applyRainbowEffect();
+            lastPeaceTime = now;
+            document.getElementById('status').innerText = "✌️ PEACE OUT! ✌️";
+        }
+
+    } else {
+        isHandActive = false;
+        document.getElementById('status').innerText = "SEARCHING FOR HAND...";
+    }
+});
+
+// --- CAMERA INIT ---
+const videoElement = document.getElementById('input_video');
+async function initCamera() {
+    try {
+        const streamTest = await navigator.mediaDevices.getUserMedia({ video: true });
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        streamTest.getTracks().forEach(t => t.stop());
+
+        const iriun = devices.find(d => d.label.toLowerCase().includes('iriun'));
+        const selectedId = iriun ? iriun.deviceId : devices.filter(d => d.kind === 'videoinput').pop().deviceId;
+
+        const finalStream = await navigator.mediaDevices.getUserMedia({
+            video: { deviceId: { exact: selectedId }, width: 1280, height: 720 }
+        });
+
+        videoElement.srcObject = finalStream;
+        videoElement.onloadedmetadata = () => {
+            videoElement.play();
+            const mpCamera = new Camera(videoElement, {
+                onFrame: async () => { await hands.send({image: videoElement}); },
+                width: 1280, height: 720
+            });
+            mpCamera.start();
+        };
+    } catch (err) { console.error(err); }
+}
+initCamera();
+
+// --- ANIMATION LOOP ---
+function animate() {
+    requestAnimationFrame(animate);
+    const positions = geometry.attributes.position.array;
+    
+    for (let i = 0; i < PARTICLE_COUNT * 3; i += 3) {
+        // Smoothly move to target shape/effect
+        positions[i] += (targetArray[i] - positions[i]) * 0.08;
+        positions[i+1] += (targetArray[i+1] - positions[i+1]) * 0.08;
+        positions[i+2] += (targetArray[i+2] - positions[i+2]) * 0.08;
+
+        // Apply hand attraction
+        if (isHandActive) {
+            positions[i] += (handX - positions[i]) * 0.03;
+            positions[i+1] += (handY - positions[i+1]) * 0.03;
+        }
+    }
+    
+    geometry.attributes.position.needsUpdate = true;
+    points.rotation.y += 0.003; // Rotasi ringan
+    
+    renderer.render(scene, camera);
+}
+animate();
+
+window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+</body>
+</html>

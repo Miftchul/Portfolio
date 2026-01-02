@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portfolio | Agus Miftachul Huda</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { 
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100;300;400;700;900&family=JetBrains+Mono:wght@300;700&display=swap');
+        
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            overflow: hidden; background-color: #050505;
+            color: #fff; cursor: none;
+        }
+
+        #three-canvas { position: fixed; top: 0; left: 0; z-index: 1; pointer-events: none; }
+
+        .ui-layer {
+            position: fixed; inset: 0; z-index: 100;
+            pointer-events: none; display: flex; align-items: center; justify-content: center;
+        }
+
+        .content-section {
+            position: absolute; opacity: 0; visibility: hidden;
+            transform: translateY(50px) scale(0.9);
+            transition: all 1s cubic-bezier(0.19, 1, 0.22, 1);
+            text-align: center; width: 100%; max-width: 1200px;
+        }
+
+        .content-section.active {
+            opacity: 1; visibility: visible;
+            transform: translateY(0) scale(1);
+            pointer-events: auto;
+        }
+
+        /* Glass HUD Elements */
+        .glass-ui {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 2rem;
+            padding: 2rem;
+        }
+
+        .btn-monolith {
+            padding: 1.2rem 3rem; border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 0.5rem; text-transform: uppercase;
+            font-weight: 900; font-size: 10px; letter-spacing: 0.5em;
+            transition: all 0.4s; position: relative; overflow: hidden;
+        }
+        .btn-monolith:hover {
+            background: #fff; color: #000;
+            box-shadow: 0 0 30px rgba(255,255,255,0.3);
+        }
+
+        #custom-cursor {
+            position: fixed; width: 8px; height: 8px; background: #fff;
+            border-radius: 50%; pointer-events: none; z-index: 9999;
+            box-shadow: 0 0 15px #fff;
+        }
+        #cursor-ring {
+            position: fixed; width: 40px; height: 40px; border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 50%; pointer-events: none; z-index: 9998;
+            transition: transform 0.15s ease-out;
+        }
+
+        .heading-huge {
+            font-size: clamp(4rem, 12vw, 15rem);
+            font-weight: 900; line-height: 0.8;
+            letter-spacing: -0.05em;
+        }
+
+        .tag { font-family: 'JetBrains Mono'; font-size: 8px; letter-spacing: 0.6em; opacity: 0.4; }
+    </style>
+</head>
+<body>
+
+    <div id="custom-cursor"></div>
+    <div id="cursor-ring"></div>
+    <canvas id="three-canvas"></canvas>
+
+    <!-- Global HUD -->
+    <div class="fixed inset-0 z-[150] pointer-events-none p-12">
+        <div class="flex justify-between items-start">
+            <div class="flex flex-col gap-2">
+                <span class="text-3xl font-black italic text-white pointer-events-auto cursor-pointer" onclick="navigateTo('home')">AGUS.</span>
+                <div class="tag">MONOLITH_OS_6.0</div>
+            </div>
+            <div class="flex gap-10 items-center pointer-events-auto">
+                <div onclick="navigateTo('about')" class="tag cursor-pointer hover:opacity-100 transition-opacity">PROFIL</div>
+                <div onclick="navigateTo('skills')" class="tag cursor-pointer hover:opacity-100 transition-opacity">SKILLS</div>
+                <div onclick="navigateTo('experience')" class="tag cursor-pointer hover:opacity-100 transition-opacity">HISTORY</div>
+                <div class="w-10 h-[1px] bg-white/20"></div>
+                <div onclick="navigateTo('contact')" class="text-[10px] font-black text-blue-500 cursor-pointer">SYNC</div>
+            </div>
+        </div>
+        
+        <div class="absolute bottom-12 left-12 flex flex-col gap-1">
+            <span class="tag">COORD: 7.9666° S, 112.6326° E</span>
+            <span class="tag" id="fps-counter">STIKI_NODE: ACTIVE</span>
+        </div>
+    </div>
+
+    <!-- Content Sections -->
+    <div class="ui-layer">
+        
+        <!-- HOME -->
+        <div id="section-home" class="content-section active">
+            <div class="flex flex-col items-center">
+                <div class="tag mb-8 opacity-60">Creative Technologist // Informatics Student</div>
+                <h1 class="heading-huge mb-12">
+                    CRAFTING<br><span class="text-transparent" style="-webkit-text-stroke: 1px rgba(255,255,255,0.3);">REALITY.</span>
+                </h1>
+                <div class="pointer-events-auto">
+                    <button onclick="navigateTo('about')" class="btn-monolith group">
+                        Enter Workspace
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ABOUT -->
+        <div id="section-about" class="content-section">
+            <div class="max-w-3xl mx-auto px-6 text-left">
+                <div class="tag mb-10">// SYSTEM_ANALYSIS</div>
+                <h2 class="text-7xl font-black italic tracking-tighter mb-10">MECHANICAL<br><span class="text-blue-500">MINDSET.</span></h2>
+                <p class="text-2xl font-light leading-relaxed opacity-60 mb-12">
+                    Berawal dari <span class="text-white font-bold italic">Teknik Kendaraan Ringan</span>, gue melihat kode sebagai roda gigi. Presisi adalah segalanya. Kini gue membangun mesin digital di <span class="text-white font-bold">STIKI Malang</span>.
+                </p>
+                <div class="grid grid-cols-2 gap-10">
+                    <div class="glass-ui">
+                        <span class="tag block mb-2">STATUS</span>
+                        <span class="text-xl font-bold">SEMESTER_06</span>
+                    </div>
+                    <div class="glass-ui">
+                        <span class="tag block mb-2">FIELD</span>
+                        <span class="text-xl font-bold">FULLSTACK_DEV</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SKILLS -->
+        <div id="section-skills" class="content-section">
+            <div class="tag mb-12">CORE_COMPETENCIES</div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-5xl mx-auto px-10">
+                <div class="glass-ui flex justify-between items-center group hover:bg-white/10 transition-all cursor-crosshair">
+                    <span class="text-3xl font-black">WEB_ENGINE</span>
+                    <span class="tag opacity-20 group-hover:opacity-100 transition-opacity">PHP / NEXT.JS</span>
+                </div>
+                <div class="glass-ui flex justify-between items-center group hover:bg-white/10 transition-all cursor-crosshair">
+                    <span class="text-3xl font-black">MOBILE_APP</span>
+                    <span class="tag opacity-20 group-hover:opacity-100 transition-opacity">FLUTTER / KOTLIN</span>
+                </div>
+                <div class="glass-ui flex justify-between items-center group hover:bg-white/10 transition-all cursor-crosshair">
+                    <span class="text-3xl font-black">DATA_FLOW</span>
+                    <span class="tag opacity-20 group-hover:opacity-100 transition-opacity">PYTHON / SQL</span>
+                </div>
+                <div class="glass-ui flex justify-between items-center group hover:bg-white/10 transition-all cursor-crosshair">
+                    <span class="text-3xl font-black">AI_MODELS</span>
+                    <span class="tag opacity-20 group-hover:opacity-100 transition-opacity">LLM / PROMPTING</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- EXPERIENCE -->
+        <div id="section-experience" class="content-section">
+            <div class="max-w-4xl mx-auto space-y-4 px-6">
+                <div class="glass-ui text-left group">
+                    <div class="flex justify-between items-start mb-6">
+                        <span class="text-5xl font-black opacity-20 group-hover:opacity-100 transition-all">01</span>
+                        <span class="tag">2023 — 2024</span>
+                    </div>
+                    <h4 class="text-4xl font-bold mb-2">Magna Playstation</h4>
+                    <p class="tag mb-6 text-blue-500">OPERATOR & SYSTEM ADMIN</p>
+                    <p class="text-lg font-light opacity-50 italic">Optimalisasi alur transaksi dan manajemen aset digital harian.</p>
+                </div>
+                <div class="glass-ui text-left group opacity-50 hover:opacity-100 transition-opacity">
+                    <div class="flex justify-between items-start mb-6">
+                        <span class="text-5xl font-black opacity-20 group-hover:opacity-100 transition-all">02</span>
+                        <span class="tag">2022</span>
+                    </div>
+                    <h4 class="text-4xl font-bold mb-2">Service AC</h4>
+                    <p class="tag mb-6 text-blue-500">TECHNICAL ASSISTANT</p>
+                    <p class="text-lg font-light opacity-50 italic">Troubleshooting sistem fisik yang menjadi pondasi logika pemrograman.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- CONTACT -->
+        <div id="section-contact" class="content-section">
+            <div class="flex flex-col items-center">
+                <h2 class="heading-huge text-blue-600 mb-10">SYNC.</h2>
+                <p class="tag mb-20">ESTABLISHING_COMMUNICATION_CHANNELS</p>
+                <div class="flex gap-12 pointer-events-auto">
+                    <a href="mailto:agusmiftachulhuda44@gmail.com" class="btn-monolith">Send Email</a>
+                    <a href="https://linkedin.com/in/agus-miftachul-huda" target="_blank" class="btn-monolith">LinkedIn</a>
+                </div>
+                <div class="mt-40 pointer-events-auto">
+                    <button onclick="navigateTo('home')" class="tag hover:text-white transition-colors">Terminate_Session // Back to Home</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        // High-Precision Cursor
+        const cursor = document.getElementById('custom-cursor');
+        const ring = document.getElementById('cursor-ring');
+        window.addEventListener('mousemove', (e) => {
+            gsap.to(cursor, { x: e.clientX - 4, y: e.clientY - 4, duration: 0 });
+            gsap.to(ring, { x: e.clientX - 20, y: e.clientY - 20, duration: 0.2, ease: "power2.out" });
+        });
+
+        // --- THREE.JS MONOLITH ENGINE ---
+        let scene, camera, renderer, clock, monolith, glassPieces = [];
+        let particles;
+        
+        const states = {
+            home:       { camZ: 8, rotX: 0.5, rotY: 0.5, scale: 1, color: 0xffffff },
+            about:      { camZ: 5, rotX: 0, rotY: 1.5, scale: 1.5, color: 0x3b82f6 },
+            skills:     { camZ: 10, rotX: 1.5, rotY: 0, scale: 0.8, color: 0xffffff },
+            experience: { camZ: 12, rotX: -0.5, rotY: -0.5, scale: 2, color: 0x3b82f6 },
+            contact:    { camZ: 6, rotX: 0, rotY: 0, scale: 0.5, color: 0x2563eb }
+        };
+
+        function init3D() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.z = states.home.camZ;
+
+            renderer = new THREE.WebGLRenderer({ 
+                canvas: document.getElementById('three-canvas'), 
+                antialias: true, alpha: true 
+            });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+            clock = new THREE.Clock();
+
+            // 1. The Glass Monolith
+            const monoGeo = new THREE.BoxGeometry(2, 4, 0.5);
+            const monoMat = new THREE.MeshPhysicalMaterial({
+                color: 0xffffff,
+                metalness: 0.1,
+                roughness: 0.05,
+                transmission: 0.9, // Refraction feel
+                thickness: 2,
+                transparent: true,
+                opacity: 0.4,
+                reflectivity: 1,
+                clearcoat: 1
+            });
+            monolith = new THREE.Mesh(monoGeo, monoMat);
+            scene.add(monolith);
+
+            // 2. Fragmented Pieces (Glass Shards)
+            for(let i=0; i<40; i++) {
+                const shardGeo = new THREE.IcosahedronGeometry(Math.random()*0.2, 0);
+                const shard = new THREE.Mesh(shardGeo, monoMat);
+                shard.position.set((Math.random()-0.5)*15, (Math.random()-0.5)*15, (Math.random()-0.5)*15);
+                shard.userData = { speed: Math.random()*0.01 };
+                scene.add(shard);
+                glassPieces.push(shard);
+            }
+
+            // 3. Floating Dust Particles
+            const starGeo = new THREE.BufferGeometry();
+            const starPos = [];
+            for(let i=0; i<15000; i++) starPos.push((Math.random()-0.5)*100, (Math.random()-0.5)*100, (Math.random()-0.5)*100);
+            starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
+            particles = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.02, transparent: true, opacity: 0.2 }));
+            scene.add(particles);
+
+            // 4. Lights
+            const aLight = new THREE.AmbientLight(0xffffff, 0.2);
+            scene.add(aLight);
+            const p1 = new THREE.PointLight(0x3b82f6, 5, 50); p1.position.set(10, 10, 10); scene.add(p1);
+            const p2 = new THREE.PointLight(0xffffff, 2, 50); p2.position.set(-10, -10, 10); scene.add(p2);
+
+            animate();
+        }
+
+        let mouseX = 0, mouseY = 0;
+        window.addEventListener('mousemove', (e) => {
+            mouseX = (e.clientX - window.innerWidth / 2) * 0.0005;
+            mouseY = (e.clientY - window.innerHeight / 2) * 0.0005;
+        });
+
+        function animate() {
+            const time = clock.getElapsedTime();
+            
+            // Monolith Base Animation
+            monolith.rotation.y += 0.005;
+            monolith.position.y = Math.sin(time) * 0.2;
+
+            // Shards floating
+            glassPieces.forEach(shard => {
+                shard.rotation.x += shard.userData.speed;
+                shard.rotation.y += shard.userData.speed;
+                shard.position.y += Math.sin(time + shard.position.x) * 0.002;
+            });
+
+            // Parallax Scene
+            gsap.to(scene.rotation, { y: mouseX, x: mouseY, duration: 1.5 });
+
+            renderer.render(scene, camera);
+            requestAnimationFrame(animate);
+        }
+
+        // --- SPECTACULAR TRANSITION NAVIGATION ---
+        let isTransitioning = false;
+        function navigateTo(sectionId) {
+            if(isTransitioning) return;
+            isTransitioning = true;
+
+            const config = states[sectionId] || states.home;
+
+            // 1. Hide Content with Jolt
+            gsap.to('.content-section.active', { opacity: 0, y: -30, duration: 0.5, onComplete: () => {
+                document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
+            }});
+
+            // 2. Cinematic 3D Morph
+            const tl = gsap.timeline({
+                onComplete: () => {
+                    const target = document.getElementById(`section-${sectionId}`);
+                    target.classList.add('active');
+                    gsap.fromTo(target, {y: 30, opacity: 0}, {y: 0, opacity: 1, duration: 1});
+                    isTransitioning = false;
+                }
+            });
+
+            // Shatter/Stretch Effect
+            tl.to(monolith.scale, { x: 0.1, y: 10, z: 0.1, duration: 0.8, ease: "power4.in" }, 0);
+            tl.to(camera, { fov: 120, duration: 0.8, ease: "power4.in", onUpdate: () => camera.updateProjectionMatrix() }, 0);
+            
+            // Move Camera & Object
+            tl.to(camera.position, { z: config.camZ, duration: 1.5, ease: "expo.inOut" }, 0.6);
+            tl.to(monolith.rotation, { x: config.rotX, y: config.rotY, duration: 1.5, ease: "expo.inOut" }, 0.6);
+            
+            // Settle Phase
+            tl.to(monolith.scale, { x: config.scale, y: config.scale, z: config.scale, duration: 1.5, ease: "elastic.out(1, 0.3)" }, 1.5);
+            tl.to(camera, { fov: 60, duration: 1.2, ease: "power2.out", onUpdate: () => camera.updateProjectionMatrix() }, 1.5);
+            tl.to(monolith.material.color, { 
+                r: (config.color >> 16 & 255) / 255, 
+                g: (config.color >> 8 & 255) / 255, 
+                b: (config.color & 255) / 255, 
+                duration: 1 
+            }, 1.5);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        window.onload = init3D;
+    </script>
+</body>
+</html>

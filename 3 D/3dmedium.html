@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portfolio | Agus Miftachul Huda</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- AOS -->
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <!-- Vanilla Tilt -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/vanilla-tilt/1.7.0/vanilla-tilt.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    animation: {
+                        'float-3d': 'float3D 6s ease-in-out infinite',
+                        'spin-slow': 'spin 12s linear infinite',
+                        'pulse-glow': 'pulseGlow 4s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        float3D: {
+                            '0%, 100%': { transform: 'translateY(0) rotateX(0) rotateY(0)' },
+                            '50%': { transform: 'translateY(-30px) rotateX(10deg) rotateY(10deg)' },
+                        },
+                        pulseGlow: {
+                            '0%, 100%': { opacity: 0.3, filter: 'blur(80px)' },
+                            '50%': { opacity: 0.6, filter: 'blur(120px)' },
+                        }
+                    }
+                },
+            },
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;900&display=swap');
+        
+        html, body {
+            background-color: #020617;
+            transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        body {
+            perspective: 3000px;
+            overflow-x: hidden;
+        }
+
+        /* Perspective Shift on Scroll */
+        #main-wrapper {
+            transition: transform 0.6s ease-out;
+            transform-style: preserve-3d;
+        }
+
+        /* Extreme 3D Text */
+        .text-3d {
+            text-shadow: 0 1px 0 #ccc, 0 2px 0 #c9c9c9, 0 3px 0 #bbb, 0 4px 0 #b9b9b9, 
+                         0 5px 0 #aaa, 0 6px 1px rgba(0,0,0,.1), 0 0 5px rgba(0,0,0,.1), 
+                         0 1px 3px rgba(0,0,0,.3), 0 3px 5px rgba(0,0,0,.2), 
+                         0 5px 10px rgba(0,0,0,.25), 0 10px 10px rgba(0,0,0,.2), 0 20px 20px rgba(0,0,0,.15);
+        }
+
+        #three-canvas {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1; pointer-events: none;
+        }
+
+        /* 3D Card Layering Enhanced */
+        .card-3d-container { transform-style: preserve-3d; perspective: 1200px; }
+        .card-3d-base { transform-style: preserve-3d; transition: all 0.2s ease-out; }
+        .card-layer-front { transform: translateZ(100px); }
+        .card-layer-mid { transform: translateZ(60px); }
+        .card-layer-back { transform: translateZ(30px); }
+
+        .glass-morphism-3d {
+            background: rgba(255, 255, 255, 0.02);
+            backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+        }
+
+        #cursor-dot { width: 6px; height: 6px; background: #3b82f6; position: fixed; pointer-events: none; border-radius: 50%; z-index: 500; }
+        #cursor-outline { width: 40px; height: 40px; border: 1px solid rgba(59, 130, 246, 0.5); position: fixed; pointer-events: none; border-radius: 50%; z-index: 499; transition: all 0.15s ease-out; }
+
+        .warp-active {
+            transform: translateZ(-800px) rotateX(20deg) scale(0.8);
+            filter: blur(8px) brightness(2);
+        }
+    </style>
+</head>
+<body class="text-slate-200 selection:bg-blue-500/50">
+
+    <div id="cursor-dot"></div>
+    <div id="cursor-outline"></div>
+
+    <!-- Back to Top (Hyper-Jump) -->
+    <div id="back-to-top" class="fixed bottom-10 right-10 z-[200] opacity-0 invisible transition-all duration-500">
+        <button onclick="hyperJumpTop()" class="w-16 h-16 bg-blue-600 rounded-full flex items-center justify-center shadow-[0_0_40px_rgba(59,130,246,0.6)] hover:scale-125 transition-transform active:scale-90 group" data-tilt>
+            <i data-lucide="rocket" class="w-8 h-8 text-white group-hover:animate-bounce"></i>
+        </button>
+    </div>
+
+    <canvas id="three-canvas"></canvas>
+
+    <!-- Wrapper for 3D Perspective Scroll -->
+    <div id="main-wrapper">
+        
+        <!-- Navbar -->
+        <nav class="fixed w-full z-[300] border-b border-white/5 bg-slate-950/40 backdrop-blur-2xl transition-all" id="main-nav">
+            <div class="max-w-7xl mx-auto px-8 h-24 flex items-center justify-between">
+                <div class="group cursor-pointer" data-tilt data-tilt-max="40">
+                    <span class="text-4xl font-black tracking-tighter text-white group-hover:text-blue-500 transition-colors">
+                        AMH<span class="text-blue-500 group-hover:text-white">.</span>
+                    </span>
+                </div>
+                
+                <div class="hidden md:flex items-center space-x-14 font-black text-[10px] uppercase tracking-[0.5em]">
+                    <a href="#home" class="hover:text-blue-400 transition-all transform hover:translate-z-10">Beranda</a>
+                    <a href="#about" class="hover:text-blue-400 transition-all transform hover:translate-z-10">Tentang</a>
+                    <a href="#skills" class="hover:text-blue-400 transition-all transform hover:translate-z-10">Stack</a>
+                    <a href="#experience" class="hover:text-blue-400 transition-all transform hover:translate-z-10">Karier</a>
+                    <a href="#contact" class="hover:text-blue-400 transition-all transform hover:translate-z-10 text-blue-500">Kontak</a>
+                </div>
+
+                <div id="mobile-menu-btn" class="md:hidden p-4 rounded-2xl bg-white/5 border border-white/10 cursor-pointer">
+                    <i data-lucide="menu" class="w-6 h-6"></i>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Hero Section -->
+        <section id="home" class="relative min-h-screen flex items-center px-8 pt-20 overflow-hidden">
+            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-blue-600/10 rounded-full blur-[150px] animate-pulse-glow"></div>
+            
+            <div class="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-2 gap-20 items-center relative z-10">
+                <div data-aos="fade-right" data-aos-duration="1500">
+                    <p class="text-blue-400 font-black tracking-[0.8em] text-[10px] uppercase mb-6 opacity-80">STIKI Malang • Informatics 2024</p>
+                    <h1 class="text-8xl md:text-[11rem] font-black mb-10 leading-[0.8] tracking-tighter text-white">
+                        DIGITAL <br> <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-indigo-600">ARCHITECT.</span>
+                    </h1>
+                    <p class="text-2xl text-slate-400 max-w-xl mb-14 leading-relaxed font-light">
+                        Membangun infrastruktur masa depan dengan ketelitian mekanik dan kreativitas digital.
+                    </p>
+                    <div class="flex items-center gap-10">
+                        <a href="#contact" class="px-12 py-6 bg-blue-600 text-white rounded-full font-black text-xs tracking-widest hover:bg-blue-500 hover:shadow-[0_20px_60px_rgba(59,130,246,0.4)] transition-all transform hover:-translate-y-2">MULAI PROJEK</a>
+                    </div>
+                </div>
+
+                <div class="flex justify-center" data-aos="zoom-in" data-aos-duration="2000">
+                    <div class="relative w-80 h-[480px] animate-float-3d" data-tilt data-tilt-glare data-tilt-max-glare="0.8">
+                        <div class="absolute inset-0 bg-blue-500/20 blur-[120px] rounded-full"></div>
+                        <div class="w-full h-full glass-morphism-3d rounded-[60px] border-2 border-white/10 p-6 flex items-center justify-center relative overflow-hidden group">
+                            <div class="absolute inset-0 bg-gradient-to-br from-blue-600/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                            <div class="text-center">
+                                <i data-lucide="shield-check" class="w-32 h-32 text-blue-500 mb-6 mx-auto group-hover:scale-110 transition-transform"></i>
+                                <p class="font-black text-xs tracking-widest text-slate-500">AGUS M. HUDA</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- About Section -->
+        <section id="about" class="py-60 relative px-8 bg-slate-950/20">
+            <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-40 items-center">
+                <div class="relative" data-aos="fade-up">
+                    <div class="absolute -top-20 -left-20 text-[15rem] font-black text-white/[0.02] select-none">BIO.</div>
+                    <div class="relative glass-morphism-3d p-16 rounded-[60px] border-white/10" data-tilt>
+                        <h2 class="text-6xl font-black text-white mb-10 italic">Machine Mindset.</h2>
+                        <p class="text-xl text-slate-400 leading-relaxed mb-10">
+                            Pernah bergelut di dunia <span class="text-blue-400 font-bold">Teknik Kendaraan Ringan</span>, gue belajar kalau sistem yang bagus itu bukan cuma yang "jalan", tapi yang "optimal". Di IT, gue bawa disiplin itu buat ngerakit kode yang bersih dan terstruktur.
+                        </p>
+                        <div class="flex gap-6">
+                            <div class="flex-1 p-8 rounded-3xl bg-white/5 border border-white/10 text-center">
+                                <p class="text-4xl font-black text-blue-500">Sem 6</p>
+                                <p class="text-[10px] font-bold uppercase tracking-widest text-slate-500 mt-2">Current Study</p>
+                            </div>
+                            <div class="flex-1 p-8 rounded-3xl bg-white/5 border border-white/10 text-center">
+                                <p class="text-4xl font-black text-blue-500">100%</p>
+                                <p class="text-[10px] font-bold uppercase tracking-widest text-slate-500 mt-2">Commitment</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="space-y-20" data-aos="fade-left">
+                    <h3 class="text-4xl font-black text-white leading-tight">Membangun <br> Tanpa <span class="text-blue-500">Batas.</span></h3>
+                    <div class="space-y-12">
+                        <div class="group flex gap-8 items-center" data-tilt>
+                            <div class="w-20 h-20 rounded-3xl bg-blue-600/10 border border-blue-500/20 flex items-center justify-center group-hover:bg-blue-600 transition-all duration-500">
+                                <i data-lucide="cog" class="w-10 h-10 group-hover:rotate-180 transition-transform duration-1000"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-2xl font-black text-white">Engineered Coding</h4>
+                                <p class="text-slate-500">Struktur kode yang efisien dan modular.</p>
+                            </div>
+                        </div>
+                        <div class="group flex gap-8 items-center" data-tilt>
+                            <div class="w-20 h-20 rounded-3xl bg-blue-600/10 border border-blue-500/20 flex items-center justify-center group-hover:bg-blue-600 transition-all duration-500">
+                                <i data-lucide="zap" class="w-10 h-10"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-2xl font-black text-white">Fast Adaptation</h4>
+                                <p class="text-slate-500">Cepat menguasai teknologi terbaru (AI, Cloud, Frameworks).</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Skills Matrix -->
+        <section id="skills" class="py-60 px-8 relative overflow-hidden">
+            <div class="text-center mb-32" data-aos="fade-up">
+                <h2 class="text-8xl font-black text-white uppercase tracking-tighter">Expertise <span class="text-blue-500">Vault</span></h2>
+                <p class="text-slate-500 font-bold tracking-[1em] text-[10px] mt-4 uppercase italic">Interact with 3D Layers</p>
+            </div>
+
+            <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12">
+                
+                <!-- Skill Card -->
+                <div class="card-3d-container h-[450px]" data-aos="fade-up" data-aos-delay="100">
+                    <div class="card-3d-base h-full glass-morphism-3d rounded-[70px] p-10 border-white/5 flex flex-col items-center justify-center text-center group" data-tilt data-tilt-scale="1.05">
+                        <div class="card-layer-front mb-10">
+                            <div class="w-28 h-28 rounded-[40px] bg-blue-600 flex items-center justify-center shadow-[0_20px_50px_rgba(59,130,246,0.5)] group-hover:scale-110 transition-transform">
+                                <i data-lucide="code-2" class="w-14 h-14 text-white"></i>
+                            </div>
+                        </div>
+                        <h3 class="card-layer-mid text-3xl font-black text-white mb-4">Web Core</h3>
+                        <p class="card-layer-back text-xs text-slate-500 font-bold tracking-[0.3em] uppercase">HTML • CSS • PHP • JS</p>
+                    </div>
+                </div>
+
+                <div class="card-3d-container h-[450px]" data-aos="fade-up" data-aos-delay="200">
+                    <div class="card-3d-base h-full glass-morphism-3d rounded-[70px] p-10 border-white/5 flex flex-col items-center justify-center text-center group" data-tilt data-tilt-scale="1.05">
+                        <div class="card-layer-front mb-10">
+                            <div class="w-28 h-28 rounded-[40px] bg-indigo-600 flex items-center justify-center shadow-[0_20px_50px_rgba(79,70,229,0.5)] group-hover:scale-110 transition-transform">
+                                <i data-lucide="smartphone" class="w-14 h-14 text-white"></i>
+                            </div>
+                        </div>
+                        <h3 class="card-layer-mid text-3xl font-black text-white mb-4">Mobile</h3>
+                        <p class="card-layer-back text-xs text-slate-500 font-bold tracking-[0.3em] uppercase">Flutter • Kotlin • Firebase</p>
+                    </div>
+                </div>
+
+                <div class="card-3d-container h-[450px]" data-aos="fade-up" data-aos-delay="300">
+                    <div class="card-3d-base h-full glass-morphism-3d rounded-[70px] p-10 border-white/5 flex flex-col items-center justify-center text-center group" data-tilt data-tilt-scale="1.05">
+                        <div class="card-layer-front mb-10">
+                            <div class="w-28 h-28 rounded-[40px] bg-cyan-600 flex items-center justify-center shadow-[0_20px_50px_rgba(8,145,178,0.5)] group-hover:scale-110 transition-transform">
+                                <i data-lucide="database" class="w-14 h-14 text-white"></i>
+                            </div>
+                        </div>
+                        <h3 class="card-layer-mid text-3xl font-black text-white mb-4">Data Tech</h3>
+                        <p class="card-layer-back text-xs text-slate-500 font-bold tracking-[0.3em] uppercase">Python • SQL • Pandas</p>
+                    </div>
+                </div>
+
+                <div class="card-3d-container h-[450px]" data-aos="fade-up" data-aos-delay="400">
+                    <div class="card-3d-base h-full glass-morphism-3d rounded-[70px] p-10 border-white/5 flex flex-col items-center justify-center text-center group" data-tilt data-tilt-scale="1.05">
+                        <div class="card-layer-front mb-10">
+                            <div class="w-28 h-28 rounded-[40px] bg-purple-600 flex items-center justify-center shadow-[0_20px_50px_rgba(147,51,234,0.5)] group-hover:scale-110 transition-transform">
+                                <i data-lucide="bot" class="w-14 h-14 text-white"></i>
+                            </div>
+                        </div>
+                        <h3 class="card-layer-mid text-3xl font-black text-white mb-4">AI Ops</h3>
+                        <p class="card-layer-back text-xs text-slate-500 font-bold tracking-[0.3em] uppercase">Prompting • LLM Tools</p>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Experience Timeline -->
+        <section id="experience" class="py-60 px-8 bg-slate-950/40">
+            <div class="max-w-4xl mx-auto">
+                <h2 class="text-6xl font-black text-center text-white mb-32 tracking-tighter" data-aos="fade-up">Evolution <span class="text-blue-500 italic">Timeline.</span></h2>
+                <div class="space-y-24">
+                    <div class="group relative pl-24 border-l-4 border-white/5" data-aos="fade-left">
+                        <div class="absolute -left-[14px] top-0 w-6 h-6 rounded-full bg-blue-600 shadow-[0_0_30px_rgba(59,130,246,1)] group-hover:scale-150 transition-all"></div>
+                        <div class="glass-morphism-3d p-12 rounded-[50px] group-hover:border-blue-500/30 transition-all" data-tilt>
+                            <span class="text-blue-500 font-black text-sm uppercase tracking-widest">2023 — Sekarang</span>
+                            <h4 class="text-4xl font-black text-white mt-4 italic tracking-tight uppercase">Magna Playstation</h4>
+                            <p class="text-slate-400 mt-8 text-lg leading-relaxed italic opacity-80">
+                                Mengelola sistem billing dan database harian. Mengoptimalkan operasional melalui pendekatan digital yang efisien.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="group relative pl-24 border-l-4 border-white/5" data-aos="fade-left" data-aos-delay="200">
+                        <div class="absolute -left-[14px] top-0 w-6 h-6 rounded-full bg-slate-700"></div>
+                        <div class="glass-morphism-3d p-12 rounded-[50px] opacity-50 hover:opacity-100 transition-all" data-tilt>
+                            <span class="text-slate-500 font-black text-sm uppercase tracking-widest">2022</span>
+                            <h4 class="text-4xl font-black text-white mt-4 italic tracking-tight uppercase">Teknisi AC Freelance</h4>
+                            <p class="text-slate-400 mt-8 text-lg leading-relaxed italic opacity-80">
+                                Dasar-dasar troubleshooting mekanik yang menjadi pondasi logika pemrograman saya saat ini.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Contact Section -->
+        <section id="contact" class="py-60 px-8">
+            <div class="max-w-7xl mx-auto">
+                <div class="relative glass-morphism-3d rounded-[100px] p-24 text-center overflow-hidden border-white/10" data-aos="zoom-in" data-tilt>
+                    <div class="absolute -top-60 -left-60 w-[500px] h-[500px] bg-blue-600/20 rounded-full blur-[180px]"></div>
+                    <div class="absolute -bottom-60 -right-60 w-[500px] h-[500px] bg-indigo-600/20 rounded-full blur-[180px]"></div>
+                    
+                    <h2 class="text-8xl md:text-[10rem] font-black text-white mb-20 leading-none tracking-tighter">LET'S <br> <span class="text-blue-500 italic">BUILD.</span></h2>
+                    
+                    <div class="flex flex-wrap justify-center gap-20">
+                        <a href="mailto:agusmiftachulhuda44@gmail.com" class="group flex flex-col items-center">
+                            <div class="w-28 h-28 rounded-full bg-white/5 border border-white/10 flex items-center justify-center mb-6 group-hover:bg-blue-600 group-hover:rotate-[20deg] transition-all duration-700">
+                                <i data-lucide="mail" class="w-12 h-12"></i>
+                            </div>
+                            <span class="font-black text-xs uppercase tracking-[0.5em] text-slate-500 group-hover:text-white transition-colors">Direct Mail</span>
+                        </a>
+                        <a href="https://www.linkedin.com/in/agus-miftachul-huda/" target="_blank" class="group flex flex-col items-center">
+                            <div class="w-28 h-28 rounded-full bg-white/5 border border-white/10 flex items-center justify-center mb-6 group-hover:bg-blue-600 group-hover:rotate-[-20deg] transition-all duration-700">
+                                <i data-lucide="linkedin" class="w-12 h-12"></i>
+                            </div>
+                            <span class="font-black text-xs uppercase tracking-[0.5em] text-slate-500 group-hover:text-white transition-colors">LinkedIn</span>
+                        </a>
+                    </div>
+                    
+                    <p class="mt-40 text-[10px] font-black tracking-[1em] text-slate-800 uppercase">AGUS MIFTACHUL HUDA • NGAWI TO THE WORLD</p>
+                </div>
+            </div>
+        </section>
+
+        <footer class="py-20 text-center border-t border-white/5">
+            <p class="text-slate-600 font-bold text-xs uppercase tracking-[0.5em]">Crafted with 3D Hyper-Reality • 2024</p>
+        </footer>
+
+    </div> <!-- End main-wrapper -->
+
+    <script>
+        AOS.init({ duration: 1500, once: false, mirror: true });
+        lucide.createIcons();
+
+        // --- CUSTOM 3D CURSOR ---
+        const dot = document.getElementById('cursor-dot');
+        const outline = document.getElementById('cursor-outline');
+        window.addEventListener('mousemove', (e) => {
+            dot.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
+            outline.style.transform = `translate(${e.clientX - 20}px, ${e.clientY - 20}px)`;
+        });
+
+        // --- THREE.JS HYPER-ENGINE ---
+        let scene, camera, renderer, knot, stars, clock, floatingObjects = [];
+        let isWarping = false;
+
+        function init3D() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 2000);
+            camera.position.z = 5;
+
+            renderer = new THREE.WebGLRenderer({ 
+                canvas: document.getElementById('three-canvas'), 
+                antialias: true, alpha: true 
+            });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            clock = new THREE.Clock();
+
+            // Background Stars
+            const starGeo = new THREE.BufferGeometry();
+            const starPos = [];
+            for(let i=0; i<15000; i++) starPos.push((Math.random() - 0.5) * 2000, (Math.random() - 0.5) * 2000, (Math.random() - 0.5) * 2000);
+            starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
+            stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0x4f46e5, size: 0.8, transparent: true, opacity: 0.6 }));
+            scene.add(stars);
+
+            // Floating Geometric Objects (Referencing SMK/IT)
+            const gearGeo = new THREE.TorusGeometry(1, 0.3, 16, 50);
+            const gearMat = new THREE.MeshPhongMaterial({ color: 0x3b82f6, wireframe: true, transparent: true, opacity: 0.1 });
+            for(let i=0; i<5; i++) {
+                const gear = new THREE.Mesh(gearGeo, gearMat);
+                gear.position.set((Math.random()-0.5)*20, (Math.random()-0.5)*20, (Math.random()-0.5)*10);
+                scene.add(gear);
+                floatingObjects.push(gear);
+            }
+
+            // Lights
+            scene.add(new THREE.AmbientLight(0xffffff, 0.3));
+            const spotlight = new THREE.PointLight(0x3b82f6, 2, 50);
+            spotlight.position.set(5, 5, 5);
+            scene.add(spotlight);
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            animate();
+        }
+
+        function animate() {
+            const time = clock.getElapsedTime();
+            
+            // Rotating Stars
+            stars.rotation.y = time * (isWarping ? 0.5 : 0.05);
+            if(isWarping) stars.scale.z += 0.2;
+            else stars.scale.z = 1;
+
+            // Animate floating objects
+            floatingObjects.forEach((obj, i) => {
+                obj.rotation.x += 0.01;
+                obj.rotation.y += 0.01;
+                obj.position.y += Math.sin(time + i) * 0.01;
+            });
+
+            renderer.render(scene, camera);
+            requestAnimationFrame(animate);
+        }
+
+        // --- HYPER SCROLL PERSPECTIVE ---
+        const wrapper = document.getElementById('main-wrapper');
+        window.addEventListener('scroll', () => {
+            const scrollPercent = window.scrollY / (document.documentElement.scrollHeight - window.innerHeight);
+            // Rotate the entire website slightly based on scroll
+            const rotation = (scrollPercent * 10) - 5; 
+            wrapper.style.transform = `rotateX(${rotation}deg) translateZ(${scrollPercent * -100}px)`;
+
+            // Show/Hide Back to top
+            const btt = document.getElementById('back-to-top');
+            if(window.scrollY > 800) {
+                btt.classList.add('opacity-100', 'visible');
+            } else {
+                btt.classList.remove('opacity-100', 'visible');
+            }
+        });
+
+        function hyperJumpTop() {
+            isWarping = true;
+            document.body.classList.add('warp-active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            setTimeout(() => {
+                isWarping = false;
+                document.body.classList.remove('warp-active');
+            }, 1000);
+        }
+
+        window.onload = init3D;
+
+        VanillaTilt.init(document.querySelectorAll("[data-tilt]"), {
+            max: 20, speed: 400, glare: true, "max-glare": 0.6
+        });
+    </script>
+</body>
+</html>

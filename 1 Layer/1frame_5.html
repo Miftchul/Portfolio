@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portfolio | Agus Miftachul Huda</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/vanilla-tilt/1.7.0/vanilla-tilt.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { 
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700;900&family=JetBrains+Mono:wght@400;700&display=swap');
+        
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            overflow: hidden; background-color: #000;
+            color: #fff; cursor: none;
+        }
+
+        #three-canvas { position: fixed; top: 0; left: 0; z-index: 1; pointer-events: none; }
+
+        .ui-layer {
+            position: fixed; inset: 0; z-index: 100;
+            pointer-events: none; display: flex; align-items: center; justify-content: center;
+        }
+
+        .content-section {
+            position: absolute; opacity: 0; visibility: hidden;
+            transform: scale(0.8) translateZ(-200px);
+            transition: all 1.2s cubic-bezier(0.19, 1, 0.22, 1);
+            text-align: center; width: 100%;
+        }
+
+        .content-section.active {
+            opacity: 1; visibility: visible;
+            transform: scale(1) translateZ(0);
+            pointer-events: auto;
+        }
+
+        /* Igloo Style Glass */
+        .glass-nexus {
+            background: rgba(255, 255, 255, 0.015);
+            backdrop-filter: blur(40px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 5rem;
+            padding: 4rem;
+            box-shadow: 0 50px 100px rgba(0,0,0,0.8);
+        }
+
+        /* Magnetic Button */
+        .magnetic-btn {
+            background: #fff; color: #000;
+            padding: 1.5rem 3rem; border-radius: 9999px;
+            font-weight: 900; font-size: 11px; letter-spacing: 0.4em;
+            text-transform: uppercase; transition: all 0.3s;
+            display: inline-flex; align-items: center; gap: 1rem;
+        }
+        .magnetic-btn:hover {
+            background: #3b82f6; color: #fff;
+            box-shadow: 0 0 50px rgba(59, 130, 246, 0.6);
+        }
+
+        #custom-cursor {
+            position: fixed; width: 20px; height: 20px; background: #fff;
+            border-radius: 50%; pointer-events: none; z-index: 9999;
+            mix-blend-mode: difference; transition: transform 0.1s ease;
+        }
+        #cursor-follower {
+            position: fixed; width: 60px; height: 60px; border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 50%; pointer-events: none; z-index: 9998;
+            transition: transform 0.2s ease-out;
+        }
+
+        .text-reveal {
+            overflow: hidden; display: inline-block;
+        }
+        .text-reveal span {
+            display: inline-block; transform: translateY(110%);
+            transition: transform 1s cubic-bezier(0.19, 1, 0.22, 1);
+        }
+        .active .text-reveal span { transform: translateY(0); }
+
+        .tag { font-family: 'JetBrains Mono'; font-size: 9px; opacity: 0.4; letter-spacing: 0.5em; }
+    </style>
+</head>
+<body>
+
+    <div id="custom-cursor"></div>
+    <div id="cursor-follower"></div>
+    <canvas id="three-canvas"></canvas>
+
+    <!-- Global Interface -->
+    <div class="fixed inset-0 z-[110] pointer-events-none p-16">
+        <div class="flex justify-between items-start">
+            <div class="flex flex-col gap-4">
+                <span class="text-5xl font-black italic tracking-tighter text-white pointer-events-auto cursor-pointer" onclick="navigateTo('home')">AMH.</span>
+                <div class="tag">NEURAL_NEXUS_V5</div>
+            </div>
+            <div class="text-right">
+                <div class="tag mb-2">AUTH_TOKEN: AGUS_M_HUDA</div>
+                <div class="text-xs font-bold text-blue-500 uppercase tracking-widest" id="status">System: Idle</div>
+            </div>
+        </div>
+        
+        <!-- Social Link Vertikal -->
+        <div class="absolute left-16 top-1/2 -translate-y-1/2 flex flex-col gap-10 pointer-events-auto">
+            <a href="#" class="opacity-30 hover:opacity-100 transition-opacity"><i data-lucide="github" class="w-5 h-5"></i></a>
+            <a href="#" class="opacity-30 hover:opacity-100 transition-opacity"><i data-lucide="linkedin" class="w-5 h-5"></i></a>
+        </div>
+    </div>
+
+    <!-- Content Sections -->
+    <div class="ui-layer">
+        
+        <!-- HOME -->
+        <div id="section-home" class="content-section active">
+            <div class="max-w-5xl mx-auto">
+                <div class="tag mb-6">STIKI MALANG // INFORMATIKA</div>
+                <h1 class="text-[12rem] font-black leading-[0.85] tracking-tighter mb-10 text-reveal">
+                    <span>AGUS</span><br><span class="text-blue-500">HUDA.</span>
+                </h1>
+                <p class="text-xl font-light tracking-[0.4em] opacity-40 uppercase mb-20">Digital Architect & Logic Crafter</p>
+                <div class="pointer-events-auto">
+                    <button onclick="navigateTo('about')" class="magnetic-btn">
+                        <span>Luncurkan Core</span>
+                        <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ABOUT -->
+        <div id="section-about" class="content-section">
+            <div class="glass-nexus max-w-4xl mx-auto" data-tilt>
+                <div class="tag text-left mb-10">// INITIALIZING_BIOGRAPHY</div>
+                <div class="flex flex-col md:flex-row gap-16 items-center text-left">
+                    <div class="flex-1">
+                        <h2 class="text-6xl font-black italic tracking-tighter mb-8 uppercase">Neural <span class="text-blue-500">Logic.</span></h2>
+                        <p class="text-xl font-light leading-relaxed opacity-70">
+                            Terlahir dari disiplin <span class="text-blue-400 font-bold">Teknik Mesin</span>, gue melihat data sebagai aliran energi. Setiap fungsi yang gue bangun adalah komponen mesin yang presisi.
+                        </p>
+                        <div class="mt-12 flex gap-10">
+                            <div>
+                                <span class="tag block mb-2">STATUS</span>
+                                <span class="text-2xl font-black">SEMESTER_6</span>
+                            </div>
+                            <div>
+                                <span class="tag block mb-2">COORD</span>
+                                <span class="text-2xl font-black">NGW / MLG</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-20 text-center pointer-events-auto">
+                    <button onclick="navigateTo('skills')" class="magnetic-btn">
+                        <span>Konfigurasi Skill</span>
+                        <i data-lucide="zap" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SKILLS -->
+        <div id="section-skills" class="content-section">
+            <h2 class="text-7xl font-black italic tracking-tighter uppercase mb-20">Tech <span class="text-blue-500">Matrix.</span></h2>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8 max-w-7xl mx-auto px-10">
+                <div class="glass-nexus p-12 hover:border-blue-500 transition-all group" data-tilt>
+                    <i data-lucide="layout" class="w-12 h-12 text-blue-500 mb-8 mx-auto"></i>
+                    <h3 class="text-2xl font-black mb-4">WEB</h3>
+                    <p class="tag">NEXTJS / PHP / TW</p>
+                </div>
+                <div class="glass-nexus p-12 hover:border-blue-500 transition-all group" data-tilt>
+                    <i data-lucide="smartphone" class="w-12 h-12 text-blue-500 mb-8 mx-auto"></i>
+                    <h3 class="text-2xl font-black mb-4">MOBILE</h3>
+                    <p class="tag">FLUTTER / KOTLIN</p>
+                </div>
+                <div class="glass-nexus p-12 hover:border-blue-500 transition-all group" data-tilt>
+                    <i data-lucide="database" class="w-12 h-12 text-blue-500 mb-8 mx-auto"></i>
+                    <h3 class="text-2xl font-black mb-4">DATA</h3>
+                    <p class="tag">PYTHON / SQL</p>
+                </div>
+                <div class="glass-nexus p-12 hover:border-blue-500 transition-all group" data-tilt>
+                    <i data-lucide="bot" class="w-12 h-12 text-blue-500 mb-8 mx-auto"></i>
+                    <h3 class="text-2xl font-black mb-4">AI</h3>
+                    <p class="tag">PROMPT / LLM</p>
+                </div>
+            </div>
+            <div class="mt-20 pointer-events-auto">
+                <button onclick="navigateTo('experience')" class="magnetic-btn">
+                    <span>Lihat History</span>
+                    <i data-lucide="history" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- CONTACT -->
+        <div id="section-experience" class="content-section">
+            <div class="glass-nexus p-24 max-w-5xl mx-auto text-center" data-tilt>
+                <h2 class="text-[8rem] font-black italic tracking-tighter mb-10 leading-none">CONNECT.</h2>
+                <p class="tag mb-20 tracking-[1em]">READY FOR SYNCING DATA</p>
+                <div class="flex justify-center gap-20 pointer-events-auto">
+                    <a href="mailto:agusmiftachulhuda44@gmail.com" class="group flex flex-col items-center">
+                        <div class="w-24 h-24 bg-white/5 border border-white/10 rounded-full flex items-center justify-center group-hover:bg-blue-600 transition-all duration-700">
+                            <i data-lucide="mail" class="w-10 h-10"></i>
+                        </div>
+                        <span class="tag mt-6">EMAIL</span>
+                    </a>
+                    <a href="#" class="group flex flex-col items-center">
+                        <div class="w-24 h-24 bg-white/5 border border-white/10 rounded-full flex items-center justify-center group-hover:bg-blue-600 transition-all duration-700">
+                            <i data-lucide="linkedin" class="w-10 h-10"></i>
+                        </div>
+                        <span class="tag mt-6">LINKEDIN</span>
+                    </a>
+                </div>
+                <div class="mt-32 pointer-events-auto">
+                    <button onclick="navigateTo('home')" class="opacity-20 hover:opacity-100 transition-all tag">BACK_TO_ORIGIN</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        // High-End Cursor
+        const cursor = document.getElementById('custom-cursor');
+        const follower = document.getElementById('cursor-follower');
+        window.addEventListener('mousemove', (e) => {
+            gsap.to(cursor, { x: e.clientX - 10, y: e.clientY - 10, duration: 0 });
+            gsap.to(follower, { x: e.clientX - 30, y: e.clientY - 30, duration: 0.3, ease: "power2.out" });
+        });
+
+        // --- THREE.JS NEURAL ENGINE ---
+        let scene, camera, renderer, clock, mainObject, particles;
+        const morphPoints = {
+            home: { scale: 1, color: 0x3b82f6, fov: 60, dist: 12 },
+            about: { scale: 2.5, color: 0xffffff, fov: 40, dist: 8 },
+            skills: { scale: 1.8, color: 0x3b82f6, fov: 90, dist: 15 },
+            experience: { scale: 3, color: 0x000000, fov: 30, dist: 20 }
+        };
+
+        function init3D() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.z = morphPoints.home.dist;
+
+            renderer = new THREE.WebGLRenderer({ 
+                canvas: document.getElementById('three-canvas'), 
+                antialias: true, alpha: true 
+            });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+            clock = new THREE.Clock();
+
+            // 1. The Morphing Core (Neural Nexus)
+            const geometry = new THREE.IcosahedronGeometry(3, 2);
+            const material = new THREE.MeshPhongMaterial({ 
+                color: 0x3b82f6, 
+                wireframe: true, 
+                transparent: true, 
+                opacity: 0.4,
+                flatShading: true
+            });
+            mainObject = new THREE.Mesh(geometry, material);
+            scene.add(mainObject);
+
+            // 2. High Density Particle Universe
+            const starGeo = new THREE.BufferGeometry();
+            const starPos = [];
+            for(let i=0; i<40000; i++) starPos.push((Math.random()-0.5)*150, (Math.random()-0.5)*150, (Math.random()-0.5)*150);
+            starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
+            particles = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.05, transparent: true, opacity: 0.1 }));
+            scene.add(particles);
+
+            // 3. Lighting
+            scene.add(new THREE.AmbientLight(0xffffff, 0.2));
+            const p1 = new THREE.PointLight(0x3b82f6, 4, 50); p1.position.set(10, 10, 10); scene.add(p1);
+            const p2 = new THREE.PointLight(0xff00c1, 2, 50); p2.position.set(-10, -10, 10); scene.add(p2);
+
+            animate();
+        }
+
+        let mouseX = 0, mouseY = 0;
+        window.addEventListener('mousemove', (e) => {
+            mouseX = (e.clientX - window.innerWidth / 2) * 0.0005;
+            mouseY = (e.clientY - window.innerHeight / 2) * 0.0005;
+        });
+
+        function animate() {
+            const time = clock.getElapsedTime();
+            
+            // Core Animation
+            mainObject.rotation.y = time * 0.2;
+            mainObject.rotation.x = time * 0.1;
+            
+            // Wave Effect on Vertices
+            const positionAttribute = mainObject.geometry.getAttribute('position');
+            for (let i = 0; i < positionAttribute.count; i++) {
+                const x = positionAttribute.getX(i);
+                const y = positionAttribute.getY(i);
+                const z = positionAttribute.getZ(i);
+                // Subtle displacement
+                const wave = Math.sin(x + time) * 0.05;
+                positionAttribute.setZ(i, z + wave);
+            }
+            positionAttribute.needsUpdate = true;
+
+            // Particles Swirl
+            particles.rotation.y = time * 0.02;
+            particles.rotation.z = time * 0.01;
+
+            // Camera Parallax
+            gsap.to(scene.rotation, { y: mouseX, x: mouseY, duration: 1 });
+
+            renderer.render(scene, camera);
+            requestAnimationFrame(animate);
+        }
+
+        // --- IGLOO STYLE NAVIGATION ---
+        let isMoving = false;
+        function navigateTo(sectionId) {
+            if(isMoving) return;
+            isMoving = true;
+
+            const config = morphPoints[sectionId] || morphPoints.home;
+            const status = document.getElementById('status');
+            status.innerText = "Status: Reconfiguring...";
+            status.style.color = "#3b82f6";
+
+            // 1. Hide Current Content
+            document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
+
+            // 2. Spectacular 3D Morph Timeline
+            const tl = gsap.timeline({
+                onComplete: () => {
+                    document.getElementById(`section-${sectionId}`).classList.add('active');
+                    isMoving = false;
+                    status.innerText = "Status: Optimal";
+                    status.style.color = "#22c55e";
+                }
+            });
+
+            // FOV & Scale Stretch
+            tl.to(camera, { fov: 140, duration: 1, ease: "power4.in", onUpdate: () => camera.updateProjectionMatrix() }, 0);
+            tl.to(mainObject.scale, { x: 0.1, y: 0.1, z: 20, duration: 0.8, ease: "power4.in" }, 0);
+            tl.to(particles.material, { opacity: 0.8, duration: 0.5 }, 0);
+
+            // Travel to Destination
+            tl.to(camera.position, { z: config.dist, duration: 1.5, ease: "expo.inOut" }, 0.8);
+            
+            // Re-morphing at Destination
+            tl.to(camera, { fov: config.fov, duration: 2, ease: "elastic.out(1, 0.5)", onUpdate: () => camera.updateProjectionMatrix() }, 1.5);
+            tl.to(mainObject.scale, { x: config.scale, y: config.scale, z: config.scale, duration: 2, ease: "elastic.out(1, 0.3)" }, 1.5);
+            tl.to(mainObject.material.color, { r: 1, g: 1, b: 1, duration: 1 }, 1.5); // Flash white
+            tl.to(mainObject.material.color, { 
+                r: (config.color >> 16 & 255) / 255, 
+                g: (config.color >> 8 & 255) / 255, 
+                b: (config.color & 255) / 255, 
+                duration: 1 
+            }, 2.5);
+            tl.to(particles.material, { opacity: 0.1, duration: 1 }, 2);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        window.onload = init3D;
+
+        VanillaTilt.init(document.querySelectorAll("[data-tilt]"), {
+            max: 5, speed: 1000, glare: true, "max-glare": 0.1
+        });
+    </script>
+</body>
+</html>
